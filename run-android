@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+if [ -z "$sdk" ] && [ -f local.properties ]; then
+    sdk=$(sed -n 's/^sdk.dir=//p' local.properties)
+fi
+adb=adb
+if [ -x "$sdk/platform-tools/adb" ]; then adb="$sdk/platform-tools/adb"; fi
+./gradlew :androidApp:installDebug
+"$adb" shell am start -n com.saneenkp.fieldlog/.MainActivity

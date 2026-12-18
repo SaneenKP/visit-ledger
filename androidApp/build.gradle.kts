@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.saneenkp.fieldlog"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = namespace
         minSdk = 26
