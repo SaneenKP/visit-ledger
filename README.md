@@ -1,48 +1,63 @@
 # Visit Ledger
 
-An Android visit log for shop rounds. Record a shop, outcome, optional note and shopfront photo even in airplane mode. Today’s list shows the newest stops first and marks each one **Pending** or **Synced**.
+A two-screen Android app for field agents who visit shops with unreliable coverage. Save a visit in airplane mode, close the app and pick up where you left off. Sync retries automatically.
 
-<img src="docs/today.png" width="300" alt="Offline visits with pending and synced status"> <img src="docs/visit.png" width="300" alt="Recording a visit in dark mode">
+<img src="docs/today.png" width="300" alt="Today’s visits showing offline, pending and synced states"> <img src="docs/visit.png" width="300" alt="Log a visit in dark mode with an outcome selected">
 
-*Compose screens rendered in Robolectric with sample data.*
+*Screens rendered with sample data using Robolectric.*
 
-## Run
+## Run on Android
 
-Use JDK 21 and the Android SDK with platform 37.1 and platform-tools. Set `ANDROID_HOME` or let Android Studio create `local.properties`. Connect one Android 8.0+ device or start an emulator, then run from the repository root on macOS or Linux.
+Use JDK 21, Android SDK Platform 37.1 and Android SDK Platform-Tools. Set `ANDROID_HOME` or open the project in Android Studio to create `local.properties`. Connect one authorized USB device with debugging enabled or start one emulator running Android 8.0 or later. The first build needs internet access to download dependencies.
+
+Run this from the repository root on Linux or macOS.
 
 ```sh
 ./run-android
 ```
 
-The script builds, installs and opens the app. The first build needs internet access for Gradle dependencies. Android Studio users can also run the **androidApp** configuration.
+This builds, installs and opens the debug app. On Windows, select **androidApp** in Android Studio and click **Run**. The Gradle wrapper is included.
 
-## Try it offline
+## Try the offline flow
 
-1. Turn on airplane mode and disable Wi-Fi. Choose **Log visit**, enter a shop and select an outcome. Save.
-2. Close the app and reopen it. The visit should still be marked **Pending**.
-3. Restore mobile data or Wi-Fi. A red banner means offline, yellow indicates pending work and green confirms sync. Tap **Retry sync** on any pending visit to request another attempt immediately.
+1. Disable Wi-Fi and mobile data. A red banner indicates that the phone is offline.
+2. Tap **Log visit**. Enter a shop name and choose **Order placed**, **Follow-up needed**, **No order** or **Shop closed**. A note and shopfront photo are optional.
+3. Save. The newest visit appears at the top with a yellow **Pending** label. Close and reopen the app to check that it survived.
+4. Restore mobile data or Wi-Fi. Pending work resumes automatically. Look for a green **Synced** label and a green banner when the queue is empty.
 
-**Sync is a local simulation.** No account or server is needed. No data goes to the cloud. Clearing app storage or uninstalling removes the visits and private photos. Use sample data.
+**Sync is simulated.** The local endpoint returns the visit ID after a short delay. No server receives a visit or photo. Clearing app storage or uninstalling removes the local records, including those marked synced. Use sample data.
 
-## How it works
+## Implementation
 
-- [Shared Compose UI](shared/src/commonMain/kotlin/com/saneenkp/fieldlog) contains the two screens, Material 3 themes and visit model. Inter is [bundled under the SIL Open Font License](Inter-LICENSE.txt).
-- [VisitStore](androidApp/src/main/kotlin/com/saneenkp/fieldlog/VisitStore.kt) uses SQLite. The same insert that saves a visit makes it pending. The app checks for unscheduled rows on startup and resume, including visits from earlier days. The list uses local midnight boundaries.
-- [Sync](androidApp/src/main/kotlin/com/saneenkp/fieldlog/Sync.kt) schedules unique work by visit ID. A missing connection, I/O failure or mismatched receipt leaves the row pending. WorkManager persists exponential backoff starting at 30 seconds. The worker checks the active route itself because some cellular networks never pass Android’s validation probe. Reconnecting while the app is running or tapping retry replaces delayed work. An acknowledged row is skipped on replay.
-- Android handles the camera, storage and scheduling. The shared module declares iOS device and Apple Silicon simulator targets. There is no iOS host app.
+The [shared module](shared/src/commonMain/kotlin/com/saneenkp/fieldlog) contains the Compose Multiplatform screens, Material 3 themes, visit model and bundled [Inter font](Inter-LICENSE.txt). The [Android app](androidApp/src/main/kotlin/com/saneenkp/fieldlog) provides lifecycle handling, SQLite storage, camera integration, connectivity and WorkManager jobs.
 
-## Verify
+SQLite is the source of truth. Each new row starts pending, so the app can recover a visit even if it closes between the database commit and scheduling work. The list shows the current local day. The queue covers every day.
+
+See the [architecture walkthrough](docs/architecture.md) for the data flow, class map, retry policy, trade-offs and roadmap.
+
+## Build and test
 
 ```sh
 ./gradlew :androidApp:testDebugUnitTest
 ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease
 ```
 
-Robolectric checks cover form validation, list position after saving, cellular and Wi-Fi connectivity, persistence and retries. No emulator is needed for these tests. APKs are under `androidApp/build/outputs/apk/`. The release build uses R8 and resource shrinking and is unsigned.
+The [five tests](androidApp/src/test/kotlin/com/saneenkp/fieldlog/VisitTest.kt) run without an emulator. They cover form validation, list position, database reopening and day filtering, network eligibility, and failed sends followed by acknowledgement and replay.
 
-To compile the shared code on macOS with Xcode installed, run `./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64`.
-On Linux, add `-Pkotlin.native.enableKlibsCrossCompilation=true` to the same command. This produces Kotlin libraries for both targets without linking or running an iOS app.
+| Output | Location |
+| --- | --- |
+| Installable debug APK | `androidApp/build/outputs/apk/debug/androidApp-debug.apk` |
+| Unsigned release APK with R8 and resource shrinking | `androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk` |
+| Test report | `androidApp/build/reports/tests/testDebugUnitTest/index.html` |
+
+### Shared iOS compilation
+
+Only Android has a runnable application. The following command compiles the shared Kotlin libraries for iOS devices and Apple Silicon simulators. It also works from Linux.
+
+```sh
+./gradlew -Pkotlin.native.enableKlibsCrossCompilation=true :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
+```
 
 ## What I’d change next
 
-Replace the simulated receipt with an authenticated service that stores the visit and photo under the client-generated ID. If a response gets lost after the server commits, retrying that same ID should return the original receipt without creating a duplicate.
+I’d replace the local receipt with an authenticated API using the client-generated visit ID as an idempotency key. If a response is lost after the server saves a visit, the next attempt should return the same receipt. I’d also expose older pending visits so an agent can reconcile yesterday’s work.
