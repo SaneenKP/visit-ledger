@@ -8,14 +8,15 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-// One persistent job per visit. KEEP preserves the backoff across app restarts.
-fun Context.schedule(id: String) {
+// Android can withhold CONNECTED on an active cellular route. Let the worker
+// check the route itself and use persistent backoff when the phone is offline.
+fun Context.schedule(id: String, retryNow: Boolean = false) {
     val work = OneTimeWorkRequestBuilder<SyncWorker>()
         .setInputData(workDataOf("id" to id))
-        .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
         .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
         .build()
-    WorkManager.getInstance(this).enqueueUniqueWork("visit-$id", ExistingWorkPolicy.KEEP, work)
+    val policy = if (retryNow) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+    WorkManager.getInstance(this).enqueueUniqueWork("visit-$id", policy, work)
 }
 
 suspend fun sync(store: VisitStore, id: String, send: suspend (Visit) -> String): Boolean {
@@ -34,11 +35,11 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val id = inputData.getString("id") ?: return@withContext Result.failure()
         val app = applicationContext as VisitLedgerApp
-        val online = app.network.online
+        if (!app.network.refresh()) return@withContext Result.retry()
         val complete = sync(app.store, id) { visit ->
             // Local endpoint. Simulate an acknowledgement only while still online.
             delay(800)
-            if (!online.value) throw IOException("Offline")
+            if (!app.network.refresh()) throw IOException("Offline")
             visit.id
         }
         if (complete) Result.success() else Result.retry()

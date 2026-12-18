@@ -27,6 +27,7 @@ fun Today(
     time: (Long) -> String,
     onAdd: () -> Unit,
     retry: () -> Unit,
+    retrySync: (String) -> Unit,
     thumbnail: @Composable (String) -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -41,13 +42,21 @@ fun Today(
             }
         }
         Column(Modifier.fillMaxWidth().animateContentSize(tween(160))) {
-            if (!online || (day?.pending ?: 0) > 0) {
-                Surface(color = colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
-                    Text(
-                        if (!online) "Offline · Visits will sync when you reconnect"
-                        else "${day?.pending} waiting to sync · Retrying automatically",
-                        Modifier.fillMaxWidth().padding(16.dp), style = typography.bodyMedium
-                    )
+            if (!online || (day != null && !readError)) {
+                val pending = day?.pending ?: 0
+                val background = when {
+                    !online -> colorScheme.errorContainer
+                    pending > 0 -> colorScheme.secondaryContainer
+                    else -> colorScheme.tertiaryContainer
+                }
+                val status = when {
+                    !online -> "Offline · Visits saved on this phone"
+                    pending > 0 -> "Online · $pending waiting to sync"
+                    day?.visits.isNullOrEmpty() -> "Online"
+                    else -> "✓ All visits synced"
+                }
+                Surface(color = background, shape = RoundedCornerShape(12.dp)) {
+                    Text(status, Modifier.fillMaxWidth().padding(16.dp), style = typography.labelMedium)
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -69,7 +78,7 @@ fun Today(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(day.visits, key = { it.id }) { visit ->
-                            VisitRow(visit, time(visit.createdAt), thumbnail)
+                            VisitRow(visit, time(visit.createdAt), retrySync, thumbnail)
                         }
                     }
                 }
@@ -80,7 +89,12 @@ fun Today(
 }
 
 @Composable
-private fun VisitRow(visit: Visit, time: String, thumbnail: @Composable (String) -> Unit) {
+private fun VisitRow(
+    visit: Visit,
+    time: String,
+    retrySync: (String) -> Unit,
+    thumbnail: @Composable (String) -> Unit
+) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colorScheme.surfaceContainerLowest,
@@ -100,12 +114,22 @@ private fun VisitRow(visit: Visit, time: String, thumbnail: @Composable (String)
                 Text(visit.note, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(color = colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(time, Modifier.weight(1f), style = typography.bodySmall, color = colorScheme.onSurfaceVariant)
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(time, Modifier.padding(end = 8.dp), style = typography.bodySmall,
+                    color = colorScheme.onSurfaceVariant)
+                if (!visit.synced) {
+                    TextButton(onClick = { retrySync(visit.id) }) {
+                        Text("Retry sync", style = typography.labelMedium)
+                    }
+                }
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (visit.synced) colorScheme.primaryContainer else colorScheme.secondaryContainer
+                    color = if (visit.synced) colorScheme.tertiaryContainer else colorScheme.secondaryContainer
                 ) {
                     Text(if (visit.synced) "✓ Synced" else "Pending",
                         Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = typography.labelMedium)

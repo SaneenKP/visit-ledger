@@ -21,14 +21,18 @@ import java.io.IOException
 class VisitTest {
     private val visit = Visit("shop-1", "Iris Books", Outcome.ORDER, "Two cases", System.currentTimeMillis())
 
-    @Test fun validatedMobileAndWifiAreBothUsable() {
+    @Test fun mobileDataCanSendEvenWhenCarrierValidationIsMissing() {
         for (transport in listOf(NetworkCapabilities.TRANSPORT_CELLULAR, NetworkCapabilities.TRANSPORT_WIFI)) {
             val network = ShadowNetworkCapabilities.newInstance()
             shadowOf(network).addTransportType(transport)
-            shadowOf(network).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            shadowOf(network).addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
             assertFalse(network.usable())
+            shadowOf(network).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            assertEquals(transport == NetworkCapabilities.TRANSPORT_CELLULAR, network.usable())
             shadowOf(network).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             assertTrue(network.usable())
+            shadowOf(network).removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_SUSPENDED)
+            assertFalse(network.usable())
         }
     }
 
@@ -64,14 +68,18 @@ class VisitUiTest {
 
     @Test fun newVisitReturnsToTopButSyncKeepsPosition() {
         fun visit(id: Int) = Visit("$id", "Shop $id", Outcome.ORDER, "", id.toLong())
+        var retried = ""
         val rows = mutableStateOf((20 downTo 1).map(::visit))
         compose.setContent {
             VisitLedgerTheme {
-                Today(Day("Monday", rows.value, 0), true, false, { "12:00" }, {}, {}, {})
+                Today(Day("Monday", rows.value, 0), true, false, { "12:00" }, {}, {}, { retried = it }, {})
             }
         }
+        compose.onAllNodesWithText("Retry sync")[0].performClick()
+        assertEquals("20", retried)
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(10)
         compose.runOnIdle { rows.value = rows.value.map { it.copy(synced = true) } }
+        compose.onNodeWithText("Retry sync").assertDoesNotExist()
         compose.onNodeWithText("Shop 10").assertIsDisplayed()
         compose.onNodeWithText("Shop 20").assertIsNotDisplayed()
         compose.runOnIdle { rows.value = listOf(visit(21)) + rows.value }

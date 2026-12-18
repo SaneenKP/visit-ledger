@@ -17,7 +17,8 @@ class VisitLedgerApp : Application() {
 }
 
 class VisitModel(private val app: Application, private val state: SavedStateHandle) : AndroidViewModel(app) {
-    private val store = (app as VisitLedgerApp).store
+    private val ledger = app as VisitLedgerApp
+    private val store = ledger.store
     var day by mutableStateOf<Day?>(null)
         private set
     var readError by mutableStateOf(false)
@@ -27,6 +28,26 @@ class VisitModel(private val app: Application, private val state: SavedStateHand
         private set
     val editing = state.getStateFlow("editing", false)
     val photo = state.getStateFlow<String?>("photo", null)
+
+    init {
+        // Observe for the lifetime of this model, including while a camera or
+        // system settings screen covers the activity.
+        viewModelScope.launch(Dispatchers.IO) {
+            ledger.network.online.collect { online ->
+                try {
+                    store.pendingIds().forEach { app.schedule(it, retryNow = online) }
+                } catch (_: SQLException) {
+                    // The screen's storage observer reports the read failure.
+                }
+            }
+        }
+    }
+
+    fun retrySync(id: String): Boolean {
+        val online = ledger.network.refresh()
+        app.schedule(id, retryNow = true)
+        return online
+    }
 
     suspend fun watch() = coroutineScope {
         launch {
@@ -39,13 +60,7 @@ class VisitModel(private val app: Application, private val state: SavedStateHand
                 }
             }
         }
-        launch(Dispatchers.IO) {
-            try {
-                store.pendingIds().forEach { app.schedule(it) }
-            } catch (_: SQLException) {
-                // The observer above reports storage failures and lets the user retry.
-            }
-        }
+        ledger.network.refresh()
         while (isActive) {
             delay(60_000)
             refresh()

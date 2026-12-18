@@ -3,6 +3,7 @@ package com.saneenkp.fieldlog
 import android.content.ActivityNotFoundException
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,6 +72,11 @@ class MainActivity : ComponentActivity() {
                                 Today(model.day, connected, model.readError,
                                     time = { DateFormat.getTimeFormat(this@MainActivity).format(Date(it)) },
                                     onAdd = model::start, retry = model::refresh,
+                                    retrySync = { id ->
+                                        val message = if (model.retrySync(id)) "Retrying sync…"
+                                            else "Still offline. This visit will retry when connected."
+                                        Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                                    },
                                     thumbnail = { Photo(it, Modifier.size(64.dp)) })
                             }
                         }

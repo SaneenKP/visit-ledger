@@ -20,7 +20,7 @@ The script builds, installs and opens the app. The first build needs internet ac
 
 1. Turn on airplane mode and disable Wi-Fi. Choose **Log visit**, enter a shop and select an outcome. Save.
 2. Close the app and reopen it. The visit should still be marked **Pending**.
-3. Restore internet access. WorkManager runs eligible jobs when Android allows it. The status changes to **Synced** after a simulated acknowledgement.
+3. Restore mobile data or Wi-Fi. A red banner means offline, yellow indicates pending work and green confirms sync. Tap **Retry sync** on any pending visit to request another attempt immediately.
 
 **Sync is a local simulation.** No account or server is needed. No data goes to the cloud. Clearing app storage or uninstalling removes the visits and private photos. Use sample data.
 
@@ -28,7 +28,7 @@ The script builds, installs and opens the app. The first build needs internet ac
 
 - [Shared Compose UI](shared/src/commonMain/kotlin/com/saneenkp/fieldlog) contains the two screens, Material 3 themes and visit model. Inter is [bundled under the SIL Open Font License](Inter-LICENSE.txt).
 - [VisitStore](androidApp/src/main/kotlin/com/saneenkp/fieldlog/VisitStore.kt) uses SQLite. The same insert that saves a visit makes it pending. The app checks for unscheduled rows on startup and resume, including visits from earlier days. The list uses local midnight boundaries.
-- [Sync](androidApp/src/main/kotlin/com/saneenkp/fieldlog/Sync.kt) schedules unique work by visit ID. A missing connection, I/O failure or mismatched receipt leaves the row pending. WorkManager persists exponential backoff starting at 30 seconds. An acknowledged row is skipped on replay.
+- [Sync](androidApp/src/main/kotlin/com/saneenkp/fieldlog/Sync.kt) schedules unique work by visit ID. A missing connection, I/O failure or mismatched receipt leaves the row pending. WorkManager persists exponential backoff starting at 30 seconds. The worker checks the active route itself because some cellular networks never pass Android’s validation probe. Reconnecting while the app is running or tapping retry replaces delayed work. An acknowledged row is skipped on replay.
 - Android handles the camera, storage and scheduling. The shared module declares iOS device and Apple Silicon simulator targets. There is no iOS host app.
 
 ## Verify

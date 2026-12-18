@@ -15,7 +15,9 @@ import org.jetbrains.compose.resources.Font
 private val light = lightColorScheme(
     primary = Color(0xFF1856C9), onPrimary = Color.White,
     primaryContainer = Color(0xFFE3EDFF), onPrimaryContainer = Color(0xFF123F98),
-    secondaryContainer = Color(0xFFFFEBC0), onSecondaryContainer = Color(0xFF684500),
+    secondaryContainer = Color(0xFFFFF0AB), onSecondaryContainer = Color(0xFF664D00),
+    tertiaryContainer = Color(0xFFD4F5DF), onTertiaryContainer = Color(0xFF075D31),
+    errorContainer = Color(0xFFFFE2E2), onErrorContainer = Color(0xFF9E1B22),
     surfaceContainerLowest = Color.White,
     surface = Color(0xFFF5F7FC), onSurface = Color(0xFF12203A),
     onSurfaceVariant = Color(0xFF52617A), outline = Color(0xFF75819A),
@@ -24,7 +26,9 @@ private val light = lightColorScheme(
 private val dark = darkColorScheme(
     primary = Color(0xFF9BC1FF), onPrimary = Color(0xFF002E6F),
     primaryContainer = Color(0xFF1B3969), onPrimaryContainer = Color(0xFFD6E6FF),
-    secondaryContainer = Color(0xFF503C15), onSecondaryContainer = Color(0xFFFFDF9A),
+    secondaryContainer = Color(0xFF493B05), onSecondaryContainer = Color(0xFFFFE064),
+    tertiaryContainer = Color(0xFF0B4029), onTertiaryContainer = Color(0xFF86EDAC),
+    errorContainer = Color(0xFF571D26), onErrorContainer = Color(0xFFFFABAE),
     surfaceContainerLowest = Color(0xFF172338),
     surface = Color(0xFF0D1421), onSurface = Color(0xFFE9F0FF),
     onSurfaceVariant = Color(0xFFB6C5DF), outline = Color(0xFF889BB9),
