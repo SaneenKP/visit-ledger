@@ -9,13 +9,15 @@ The design starts with one question. If Android closes the app immediately after
 ```mermaid
 flowchart TD
     subgraph Shared["shared · Compose Multiplatform"]
-        Form[VisitForm]
-        Today[Today]
+        Form[VisitFormScreen]
+        Today[TodayScreen]
         Model[Visit, Outcome, Day]
     end
     subgraph Android["androidApp · Android"]
-        Host[MainActivity]
-        VM[VisitModel]
+        Activity[MainActivity]
+        Host[VisitLedgerRoot]
+        Repo[VisitRepository]
+        VM[VisitViewModel]
         DB[(VisitStore · SQLite)]
         Network[NetworkMonitor]
         Jobs[WorkManager]
@@ -24,20 +26,22 @@ flowchart TD
         Files[Private photo files]
         Stub[Simulated receipt]
     end
+    Activity --> Host
     Host -->|shows| Form
     Host -->|shows| Today
     Form -->|save callback| VM
     Form -->|capture callback| Camera
     Camera --> Files
     Files -->|Coil preview| Host
-    VM -->|insert or query| DB
-    DB -->|change signal| VM
+    VM -->|save or load| Repo
+    Repo -->|insert or query| DB
+    DB -->|change signal| Repo
+    Repo -->|updated day| VM
     VM -->|screen state| Host
     DB -->|query result| Model
     Model --> Today
-    Network -->|route changes| VM
-    Network -->|online state| Host
-    VM -->|unique work per ID| Jobs
+    Network -->|route changes| Repo
+    Repo -->|unique work per ID| Jobs
     Jobs --> Worker
     Worker -->|check route| Network
     Worker -->|read pending row| DB
@@ -52,23 +56,30 @@ The UI uses an MVVM pattern. The shared screens receive values and callbacks. Th
 
 | File | Responsibility |
 | --- | --- |
-| [Visit.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/Visit.kt) | Visit, four possible outcomes and the daily summary |
-| [Today.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/Today.kt) | List, empty and error states, status banner, timestamps and photo slots |
-| [VisitForm.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/VisitForm.kt) | Fields, validation, outcome selection, photo controls and discard confirmation |
-| [Theme.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/Theme.kt) | Material 3 colors and locally bundled Inter typography |
-| [MainActivity.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/MainActivity.kt) | Lifecycle, system insets, navigation, clock format, native camera and Coil previews |
-| [VisitModel.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/VisitModel.kt) | Application dependencies, screen state, save operations, attachment handling and rescheduling |
-| [VisitStore.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/VisitStore.kt) | Schema, inserts, local-day queries, pending IDs and acknowledgements |
-| [NetworkMonitor.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/NetworkMonitor.kt) | Android default network callback and shared connectivity state |
-| [Sync.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/Sync.kt) | Unique jobs, retry behavior, simulated endpoint and acknowledgement checks |
-| [VisitTest.kt](../androidApp/src/test/kotlin/com/saneenkp/fieldlog/VisitTest.kt) | Five host-side tests using Robolectric, JUnit and Compose UI testing |
+| [model](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/model) | Visit, Outcome, Day and VisitDraft. The draft supplies input limits and save eligibility. |
+| [ui/today/TodayScreen.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/ui/today/TodayScreen.kt) | List rendering and scroll identity. VisitRow, SyncBanner and EmptyDay live alongside the screen. |
+| [ui/form/VisitFormScreen.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/ui/form/VisitFormScreen.kt) | Draft restoration, inputs, photo controls and discard confirmation. OutcomeSelector renders the choices. |
+| [ui/theme/VisitLedgerTheme.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/ui/theme/VisitLedgerTheme.kt) | Material 3 colors and locally bundled Inter typography |
+| [ui/components/ActionButton.kt](../shared/src/commonMain/kotlin/com/saneenkp/fieldlog/ui/components/ActionButton.kt) | Shared primary button for both screens |
+| [VisitLedgerApp.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/VisitLedgerApp.kt) | Application-scoped dependencies shared by the activity and workers |
+| [MainActivity.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/MainActivity.kt) | Android entry point and lifecycle-aware observation |
+| [ui/VisitLedgerRoot.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/ui/VisitLedgerRoot.kt) | Selects the screen and wires actions, clock formatting, back handling and photo previews |
+| [ui/VisitViewModel.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/ui/VisitViewModel.kt) | Exposes VisitUiState, controls editing and coordinates the save and discard actions |
+| [photo](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/photo) | CameraLauncher opens the system camera. DraftPhoto tracks temporary files and transfers ownership on save. |
+| [data/VisitRepository.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/data/VisitRepository.kt) | Creates visits, persists them before scheduling work and recovers pending rows |
+| [data/VisitStore.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/data/VisitStore.kt) | SQLite schema, local-day queries, pending IDs, acknowledgements and change signals |
+| [sync/NetworkMonitor.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/sync/NetworkMonitor.kt) | Default network callback and connectivity policy |
+| [sync/SyncScheduler.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/sync/SyncScheduler.kt) | Unique WorkManager requests and exponential backoff |
+| [SyncWorker.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/SyncWorker.kt) | WorkManager entry point. The existing class name is retained for previously scheduled jobs. |
+| [sync/VisitSync.kt](../androidApp/src/main/kotlin/com/saneenkp/fieldlog/sync/VisitSync.kt) | Checks pending state and validates the receipt returned by SimulatedEndpoint |
+| [Android tests](../androidApp/src/test/kotlin/com/saneenkp/fieldlog/) | Five host-side tests grouped into data, sync and UI packages |
 
 ## From entry to storage
 
 1. **Draft.** A nonblank shop name and one outcome enable Save. The name is limited to 100 characters and the optional note to 500. Compose saves draft fields with `rememberSaveable`. Android's `SavedStateHandle` tracks editing and camera paths. Only a completed save creates a durable visit.
 2. **Photo.** The system camera writes to a private file through a temporary FileProvider URI. Coil displays the file. Removing the attachment or discarding the draft deletes the selected file. A missing camera does not block saving.
-3. **Commit.** The model guards against repeated taps, generates a UUID and records the current epoch time in milliseconds. A coroutine performs the insert on `Dispatchers.IO`. The new row defaults to pending. If the insert fails, the form remains open and shows a storage error.
-4. **Display.** On success, the form closes and the model schedules sync. The store increments a change counter after writes. A lifecycle-aware collector reloads the day on the I/O dispatcher. The newest visit ID keys the list, so inserting a new first row resets scrolling. A status change preserves the current position.
+3. **Commit.** The ViewModel guards against repeated taps. The repository generates a UUID and records the current epoch time in milliseconds. A coroutine performs the insert on `Dispatchers.IO`. The new row defaults to pending. If the insert fails, the form remains open and shows a storage error.
+4. **Display.** After the insert, the repository schedules sync and the ViewModel closes the form. The store increments a change counter after writes. A lifecycle-aware collector reloads the day on the I/O dispatcher. The newest visit ID keys the list, so inserting a new first row resets scrolling. A status change preserves the current position.
 5. **Date boundary.** The query uses the start of today up to, but excluding, the start of tomorrow in the device timezone. This handles daylight-saving changes. The screen refreshes on resume and once a minute while started. Previous records remain in storage.
 
 ### SQLite schema
@@ -90,7 +101,7 @@ An index on `created` supports the day query. A partial index covers unsynced ID
 - **Scheduling.** Every save enqueues a unique job named `visit-<id>`. The worker receives only the ID. It loads the pending row from SQLite before sending. Already acknowledged rows are skipped.
 - **Connectivity.** The monitor observes the default route, ignoring carrier voice networks without internet capability. It rejects captive portals and, on Android 9+, suspended routes. Wi-Fi requires Android validation. A mobile internet route can attempt a send even when carrier validation is missing. This is a scheduling signal and cannot prove a server is reachable.
 - **Retry.** A missing connection, I/O error or mismatched receipt leaves the row pending. WorkManager uses exponential backoff starting at 30 seconds. Android determines the actual execution time. The worker checks connectivity itself because Android's connected-job constraint blocked a usable mobile route during device testing.
-- **Reconnection.** When the model starts or observes a connectivity change, it scans pending IDs across all dates. Online, it replaces delayed jobs to request an immediate attempt. Offline, it keeps existing work. This scan also repairs the gap between a successful insert and scheduling if the process was interrupted.
+- **Reconnection.** The ViewModel starts a repository collector that scans pending IDs across all dates on startup and connectivity changes. Online, it replaces delayed jobs to request an immediate attempt. Offline, it keeps existing work. This scan also repairs the gap between a successful insert and scheduling if the process was interrupted.
 - **Acknowledgement.** The stub waits 800 ms, checks connectivity again and returns the visit ID. A matching receipt flips the SQLite flag and triggers the UI refresh. A real server would need to deduplicate requests by ID, including when the server commits just before the response is lost.
 
 The red banner indicates offline status. Yellow means work is pending. Green indicates an online empty queue or a synced record. The counter includes earlier days, so a pending visit may be outside today's visible list.

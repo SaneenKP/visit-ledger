@@ -1,19 +1,27 @@
-package com.saneenkp.fieldlog
+package com.saneenkp.fieldlog.data
 
 import android.content.ContentValues
 import android.content.Context
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
+import com.saneenkp.fieldlog.model.Day
+import com.saneenkp.fieldlog.model.Outcome
+import com.saneenkp.fieldlog.model.Visit
+import com.saneenkp.fieldlog.model.VisitDraft
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 // The visit row is also the outbox. A committed insert is always eligible for recovery.
 class VisitStore(context: Context) : SQLiteOpenHelper(context, "visits.db", null, 1) {
-    val changes = MutableStateFlow(0L)
+    private val revision = MutableStateFlow(0L)
+    val changes = revision.asStateFlow()
+
+    fun refresh() = revision.update { it + 1 }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -32,7 +40,7 @@ class VisitStore(context: Context) : SQLiteOpenHelper(context, "visits.db", null
     }
 
     fun save(visit: Visit) {
-        require(visit.shop.isNotBlank() && visit.shop.length <= 100 && visit.note.length <= 500)
+        require(VisitDraft.validText(visit.shop, visit.note))
         writableDatabase.insertOrThrow("visits", null, ContentValues().apply {
             put("id", visit.id)
             put("shop", visit.shop.trim())
@@ -41,12 +49,12 @@ class VisitStore(context: Context) : SQLiteOpenHelper(context, "visits.db", null
             put("created", visit.createdAt)
             put("photo", visit.photo)
         })
-        changes.update { it + 1 }
+        refresh()
     }
 
     fun acknowledge(id: String) {
         writableDatabase.execSQL("UPDATE visits SET synced = 1 WHERE id = ?", arrayOf(id))
-        changes.update { it + 1 }
+        refresh()
     }
 
     fun pendingIds() = readableDatabase.rawQuery("SELECT id FROM visits WHERE synced = 0", null).use {

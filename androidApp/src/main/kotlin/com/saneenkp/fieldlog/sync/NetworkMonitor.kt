@@ -1,4 +1,4 @@
-package com.saneenkp.fieldlog
+package com.saneenkp.fieldlog.sync
 
 import android.app.Application
 import android.net.ConnectivityManager

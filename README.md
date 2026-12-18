@@ -49,6 +49,8 @@ The [shared module](shared/src/commonMain/kotlin/com/saneenkp/fieldlog) contains
 
 SQLite is the source of truth. Each new row starts pending, so the app can recover a visit even if it closes between the database commit and scheduling work. The list shows the current local day. The queue covers every day.
 
+Start with [VisitLedgerRoot](androidApp/src/main/kotlin/com/saneenkp/fieldlog/ui/VisitLedgerRoot.kt) for screen wiring, [VisitViewModel](androidApp/src/main/kotlin/com/saneenkp/fieldlog/ui/VisitViewModel.kt) for state, or [VisitRepository](androidApp/src/main/kotlin/com/saneenkp/fieldlog/data/VisitRepository.kt) for the save and recovery paths.
+
 See the [architecture walkthrough](docs/architecture.md) for the data flow, class map, retry policy, trade-offs and roadmap.
 
 ## Build and test
@@ -58,7 +60,7 @@ See the [architecture walkthrough](docs/architecture.md) for the data flow, clas
 ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease
 ```
 
-The [five tests](androidApp/src/test/kotlin/com/saneenkp/fieldlog/VisitTest.kt) run without an emulator. They cover form validation, list position, database reopening and day filtering, network eligibility, and failed sends followed by acknowledgement and replay.
+The [five tests](androidApp/src/test/kotlin/com/saneenkp/fieldlog) run without an emulator. They cover form validation and draft restoration, list position, database reopening and day filtering, network eligibility, and failed sends followed by acknowledgement and replay.
 
 | Output | Location |
 | --- | --- |

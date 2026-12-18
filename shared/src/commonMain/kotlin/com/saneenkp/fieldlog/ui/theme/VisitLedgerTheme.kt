@@ -1,4 +1,4 @@
-package com.saneenkp.fieldlog
+package com.saneenkp.fieldlog.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
