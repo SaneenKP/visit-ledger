@@ -29,7 +29,7 @@ The script builds, installs and opens the app. The first build needs internet ac
 - [Shared Compose UI](shared/src/commonMain/kotlin/com/saneenkp/fieldlog) contains the two screens, Material 3 themes and visit model. Inter is [bundled under the SIL Open Font License](Inter-LICENSE.txt).
 - [VisitStore](androidApp/src/main/kotlin/com/saneenkp/fieldlog/VisitStore.kt) uses SQLite. The same insert that saves a visit makes it pending. The app checks for unscheduled rows on startup and resume, including visits from earlier days. The list uses local midnight boundaries.
 - [Sync](androidApp/src/main/kotlin/com/saneenkp/fieldlog/Sync.kt) schedules unique work by visit ID. A missing connection, I/O failure or mismatched receipt leaves the row pending. WorkManager persists exponential backoff starting at 30 seconds. An acknowledged row is skipped on replay.
-- Android handles the camera, storage and scheduling. The shared module declares iOS device and Apple Silicon simulator targets. There is no iOS host app. [GitHub Actions](https://github.com/SaneenKP/visit-ledger/actions/workflows/shared.yml) checks the shared code on macOS.
+- Android handles the camera, storage and scheduling. The shared module declares iOS device and Apple Silicon simulator targets. There is no iOS host app.
 
 ## Verify
 
