@@ -12,6 +12,7 @@ import java.io.File
 import java.util.UUID
 
 class VisitLedgerApp : Application() {
+    val network by lazy { NetworkMonitor(this) }
     val store by lazy { VisitStore(this) }
 }
 

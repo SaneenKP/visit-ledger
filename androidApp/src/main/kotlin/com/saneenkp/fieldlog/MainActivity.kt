@@ -1,9 +1,6 @@
 package com.saneenkp.fieldlog
 
 import android.content.ActivityNotFoundException
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
@@ -44,7 +41,7 @@ class MainActivity : ComponentActivity() {
             val editing by model.editing.collectAsStateWithLifecycle()
             val photo by model.photo.collectAsStateWithLifecycle()
             val camera = rememberLauncherForActivityResult(TakePicture(), model::captured)
-            val connected = connectionState()
+            val connected by (application as VisitLedgerApp).network.online.collectAsStateWithLifecycle()
             VisitLedgerTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -81,24 +78,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    @Composable
-    private fun connectionState(): Boolean {
-        var connected by remember { mutableStateOf(online()) }
-        DisposableEffect(Unit) {
-            val manager = getSystemService(ConnectivityManager::class.java)
-            val callback = object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                    connected = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                }
-
-                override fun onLost(network: Network) { connected = false }
-            }
-            manager.registerDefaultNetworkCallback(callback)
-            onDispose { manager.unregisterNetworkCallback(callback) }
-        }
-        return connected
     }
 }
 

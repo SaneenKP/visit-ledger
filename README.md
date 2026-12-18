@@ -38,7 +38,7 @@ The script builds, installs and opens the app. The first build needs internet ac
 ./gradlew :androidApp:assembleDebug :androidApp:assembleRelease
 ```
 
-Three Robolectric checks cover form validation, persistence across reopening the database and retry after a failed send. No emulator is needed for these tests. APKs are under `androidApp/build/outputs/apk/`. The release build uses R8 and resource shrinking and is unsigned.
+Robolectric checks cover form validation, list position after saving, cellular and Wi-Fi connectivity, persistence and retries. No emulator is needed for these tests. APKs are under `androidApp/build/outputs/apk/`. The release build uses R8 and resource shrinking and is unsigned.
 
 To compile the shared code on macOS with Xcode installed, run `./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64`.
 On Linux, add `-Pkotlin.native.enableKlibsCrossCompilation=true` to the same command. This produces Kotlin libraries for both targets without linking or running an iOS app.

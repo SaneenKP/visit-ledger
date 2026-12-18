@@ -1,5 +1,8 @@
 package com.saneenkp.fieldlog
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,15 +40,17 @@ fun Today(
                     color = colorScheme.onSurfaceVariant)
             }
         }
-        if (!online || (day?.pending ?: 0) > 0) {
-            Surface(color = colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
-                Text(
-                    if (!online) "Offline · Visits will sync when you reconnect"
-                    else "${day?.pending} waiting to sync · Retrying automatically",
-                    Modifier.fillMaxWidth().padding(16.dp), style = typography.bodyMedium
-                )
+        Column(Modifier.fillMaxWidth().animateContentSize(tween(160))) {
+            if (!online || (day?.pending ?: 0) > 0) {
+                Surface(color = colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                    Text(
+                        if (!online) "Offline · Visits will sync when you reconnect"
+                        else "${day?.pending} waiting to sync · Retrying automatically",
+                        Modifier.fillMaxWidth().padding(16.dp), style = typography.bodyMedium
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(12.dp))
         }
         if (readError) {
             Text("Couldn’t load visits.", color = colorScheme.error)
@@ -56,12 +61,16 @@ fun Today(
                 day == null && !readError -> CircularProgressIndicator()
                 day == null -> Unit
                 day.visits.isEmpty() -> EmptyDay()
-                else -> LazyColumn(
-                    Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(day.visits, key = { it.id }) { visit ->
-                        VisitRow(visit, time(visit.createdAt), thumbnail)
+                // Reset the scroll anchor only when a new visit leads the list.
+                // A sync acknowledgement leaves the first ID and the scroll position intact.
+                else -> key(day.visits.first().id) {
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(day.visits, key = { it.id }) { visit ->
+                            VisitRow(visit, time(visit.createdAt), thumbnail)
+                        }
                     }
                 }
             }

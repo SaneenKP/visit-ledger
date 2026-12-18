@@ -1,5 +1,7 @@
 package com.saneenkp.fieldlog
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -66,8 +68,12 @@ fun VisitForm(
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Outcome.entries.forEach { outcome ->
                     val selected = choice == outcome.name
-                    Surface(shape = RoundedCornerShape(12.dp),
-                        color = if (selected) colorScheme.primaryContainer else colorScheme.surface) {
+                    val background by animateColorAsState(
+                        if (selected) colorScheme.primaryContainer else colorScheme.surface,
+                        animationSpec = tween(140), label = "Outcome selection"
+                    )
+                    Surface(shape = RoundedCornerShape(12.dp), color = background,
+                        contentColor = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface) {
                         Row(Modifier.fillMaxWidth().selectable(selected, enabled = !saving, role = Role.RadioButton,
                             onClick = { choice = outcome.name }).heightIn(min = 48.dp).padding(horizontal = 12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
