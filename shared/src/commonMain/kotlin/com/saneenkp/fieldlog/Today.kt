@@ -26,19 +26,26 @@ fun Today(
     retry: () -> Unit,
     thumbnail: @Composable (String) -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
-        Spacer(Modifier.height(22.dp))
-        Text(day?.date.orEmpty(), color = colorScheme.primary, style = typography.labelLarge)
-        Text("Today’s visits", style = typography.headlineLarge)
-        Spacer(Modifier.height(12.dp))
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Today’s visits", style = typography.headlineLarge)
+            day?.let {
+                val count = it.visits.size
+                val visits = if (count == 1) "1 visit" else "$count visits"
+                Text("${it.date}  ·  $visits", style = typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant)
+            }
+        }
         if (!online || (day?.pending ?: 0) > 0) {
             Surface(color = colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
                 Text(
                     if (!online) "Offline · Visits will sync when you reconnect"
                     else "${day?.pending} waiting to sync · Retrying automatically",
-                    Modifier.fillMaxWidth().padding(12.dp), style = typography.bodyMedium
+                    Modifier.fillMaxWidth().padding(16.dp), style = typography.bodyMedium
                 )
             }
+            Spacer(Modifier.height(12.dp))
         }
         if (readError) {
             Text("Couldn’t load visits.", color = colorScheme.error)
@@ -49,33 +56,12 @@ fun Today(
                 day == null && !readError -> CircularProgressIndicator()
                 day == null -> Unit
                 day.visits.isEmpty() -> EmptyDay()
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 16.dp)) {
-                    item {
-                        val count = day.visits.size
-                        Text(if (count == 1) "1 visit" else "$count visits", style = typography.labelMedium,
-                            color = colorScheme.onSurfaceVariant)
-                    }
+                else -> LazyColumn(
+                    Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     items(day.visits, key = { it.id }) { visit ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(visit.shop, style = typography.titleMedium)
-                                Text(visit.outcome.label, style = typography.bodyMedium, color = colorScheme.primary)
-                                if (visit.note.isNotBlank()) Text(visit.note, style = typography.bodyMedium,
-                                    color = colorScheme.onSurfaceVariant)
-                                visit.photo?.let { thumbnail(it) }
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(time(visit.createdAt), style = typography.bodySmall, color = colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.height(8.dp))
-                                Surface(shape = RoundedCornerShape(8.dp),
-                                    color = if (visit.synced) colorScheme.primaryContainer else colorScheme.secondaryContainer) {
-                                    Text(if (visit.synced) "✓ Synced" else "Pending",
-                                        Modifier.padding(horizontal = 9.dp, vertical = 4.dp), style = typography.labelMedium)
-                                }
-                            }
-                        }
-                        HorizontalDivider()
+                        VisitRow(visit, time(visit.createdAt), thumbnail)
                     }
                 }
             }
@@ -85,9 +71,45 @@ fun Today(
 }
 
 @Composable
+private fun VisitRow(visit: Visit, time: String, thumbnail: @Composable (String) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colorScheme.surfaceContainerLowest,
+        contentColor = colorScheme.onSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(visit.shop, style = typography.titleMedium)
+                    Text(visit.outcome.label, style = typography.bodyMedium, color = colorScheme.primary)
+                }
+                visit.photo?.let { thumbnail(it) }
+            }
+            if (visit.note.isNotBlank()) {
+                Text(visit.note, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant)
+            }
+            HorizontalDivider(color = colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(time, Modifier.weight(1f), style = typography.bodySmall, color = colorScheme.onSurfaceVariant)
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (visit.synced) colorScheme.primaryContainer else colorScheme.secondaryContainer
+                ) {
+                    Text(if (visit.synced) "✓ Synced" else "Pending",
+                        Modifier.padding(horizontal = 12.dp, vertical = 4.dp), style = typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ActionButton(label: String, click: () -> Unit, enabled: Boolean = true, plus: Boolean = false) {
     Button(onClick = click, enabled = enabled, shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp).heightIn(min = 56.dp)) {
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).heightIn(min = 56.dp)) {
         if (plus) {
             val ink = LocalContentColor.current
             Canvas(Modifier.size(18.dp)) {

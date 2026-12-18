@@ -13,24 +13,26 @@ import com.saneenkp.fieldlog.resources.inter
 import org.jetbrains.compose.resources.Font
 
 private val light = lightColorScheme(
-    primary = Color(0xFF00644F), onPrimary = Color.White,
-    primaryContainer = Color(0xFFD4F3E6), onPrimaryContainer = Color(0xFF004638),
+    primary = Color(0xFF1856C9), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3EDFF), onPrimaryContainer = Color(0xFF123F98),
     secondaryContainer = Color(0xFFFFEBC0), onSecondaryContainer = Color(0xFF684500),
-    surface = Color(0xFFFAFBF7), onSurface = Color(0xFF18251F),
-    onSurfaceVariant = Color(0xFF52615B), outline = Color(0xFF75847D),
-    outlineVariant = Color(0xFFD7DFD8), surfaceContainerHigh = Color(0xFFEAF0E9)
+    surfaceContainerLowest = Color.White,
+    surface = Color(0xFFF5F7FC), onSurface = Color(0xFF12203A),
+    onSurfaceVariant = Color(0xFF52617A), outline = Color(0xFF75819A),
+    outlineVariant = Color(0xFFD9E1EF), surfaceContainerHigh = Color(0xFFEAF0FB)
 )
 private val dark = darkColorScheme(
-    primary = Color(0xFF81DBBF), onPrimary = Color(0xFF00382B),
-    primaryContainer = Color(0xFF124B3E), onPrimaryContainer = Color(0xFFB2F4DE),
+    primary = Color(0xFF9BC1FF), onPrimary = Color(0xFF002E6F),
+    primaryContainer = Color(0xFF1B3969), onPrimaryContainer = Color(0xFFD6E6FF),
     secondaryContainer = Color(0xFF503C15), onSecondaryContainer = Color(0xFFFFDF9A),
-    surface = Color(0xFF101713), onSurface = Color(0xFFE5EFE8),
-    onSurfaceVariant = Color(0xFFB6C7BE), outline = Color(0xFF899C92),
-    outlineVariant = Color(0xFF34443B), surfaceContainerHigh = Color(0xFF26342E)
+    surfaceContainerLowest = Color(0xFF172338),
+    surface = Color(0xFF0D1421), onSurface = Color(0xFFE9F0FF),
+    onSurfaceVariant = Color(0xFFB6C5DF), outline = Color(0xFF889BB9),
+    outlineVariant = Color(0xFF30405C), surfaceContainerHigh = Color(0xFF202E44)
 )
 
 @Composable
-fun FieldlogTheme(content: @Composable () -> Unit) {
+fun VisitLedgerTheme(content: @Composable () -> Unit) {
     val font = FontFamily(Font(Res.font.inter))
     fun style(size: Int, height: Int, weight: FontWeight = FontWeight.Normal) =
         TextStyle(fontFamily = font, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight)
@@ -38,7 +40,7 @@ fun FieldlogTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = if (isSystemInDarkTheme()) dark else light,
         typography = Typography(
-            headlineLarge = style(34, 42, FontWeight.Bold),
+            headlineLarge = style(30, 38, FontWeight.Bold),
             titleLarge = style(22, 30, FontWeight.Bold),
             titleMedium = style(17, 24, FontWeight.Bold),
             bodyLarge = style(16, 24),

@@ -49,21 +49,21 @@ fun VisitForm(
             dismissButton = { TextButton(onClick = { discard = false }) { Text("Keep editing") } })
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 22.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Log a visit", style = typography.titleLarge, modifier = Modifier.weight(1f))
             TextButton(onClick = back, enabled = !saving) { Text("Cancel") }
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             OutlinedTextField(shop, { if (it.length <= 100) shop = it }, Modifier.fillMaxWidth(),
                 label = { Text("Shop name") }, singleLine = true, enabled = !saving,
                 shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next))
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
             Text("Outcome", style = typography.titleMedium)
             Spacer(Modifier.height(8.dp))
-            Column(Modifier.selectableGroup()) {
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Outcome.entries.forEach { outcome ->
                     val selected = choice == outcome.name
                     Surface(shape = RoundedCornerShape(12.dp),
@@ -83,8 +83,9 @@ fun VisitForm(
                 label = { Text("Note (optional)") }, minLines = 3, maxLines = 6, enabled = !saving,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 shape = RoundedCornerShape(12.dp), supportingText = { Text("${note.length}/500") })
+            Spacer(Modifier.height(12.dp))
             if (photo == null) {
-                OutlinedButton(onClick = capture, enabled = !saving) { Text("Add shopfront photo") }
+                OutlinedButton(onClick = capture, enabled = !saving, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) { Text("Add shopfront photo") }
             } else {
                 preview(photo)
                 TextButton(onClick = remove, enabled = !saving) { Text("Remove photo") }

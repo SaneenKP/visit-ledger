@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
             val photo by model.photo.collectAsStateWithLifecycle()
             val camera = rememberLauncherForActivityResult(TakePicture(), model::captured)
             val connected = connectionState()
-            FieldlogTheme {
+            VisitLedgerTheme {
                 Surface(Modifier.fillMaxSize()) {
                     Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = 600.dp)) {
@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
                                 Today(model.day, connected, model.readError,
                                     time = { DateFormat.getTimeFormat(this@MainActivity).format(Date(it)) },
                                     onAdd = model::start, retry = model::refresh,
-                                    thumbnail = { Photo(it, Modifier.size(76.dp)) })
+                                    thumbnail = { Photo(it, Modifier.size(64.dp)) })
                             }
                         }
                     }

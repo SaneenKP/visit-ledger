@@ -50,7 +50,7 @@ class FormTest {
     @Test fun saveRequiresShopAndOutcome() {
         var saved = ""
         compose.setContent {
-            FieldlogTheme {
+            VisitLedgerTheme {
                 VisitForm(false, null, null, {}, {}, {}, {}, {}) { shop, outcome, _ ->
                     saved = "$shop: $outcome"
                 }

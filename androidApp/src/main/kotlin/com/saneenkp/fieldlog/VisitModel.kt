@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.collectLatest
 import java.io.File
 import java.util.UUID
 
-class FieldlogApp : Application() {
+class VisitLedgerApp : Application() {
     val store by lazy { VisitStore(this) }
 }
 
 class VisitModel(private val app: Application, private val state: SavedStateHandle) : AndroidViewModel(app) {
-    private val store = (app as FieldlogApp).store
+    private val store = (app as VisitLedgerApp).store
     var day by mutableStateOf<Day?>(null)
         private set
     var readError by mutableStateOf(false)

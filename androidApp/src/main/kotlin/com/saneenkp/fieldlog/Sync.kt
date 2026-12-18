@@ -41,7 +41,7 @@ suspend fun sync(store: VisitStore, id: String, send: suspend (Visit) -> String)
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val id = inputData.getString("id") ?: return@withContext Result.failure()
-        val store = (applicationContext as FieldlogApp).store
+        val store = (applicationContext as VisitLedgerApp).store
         val complete = sync(store, id) { visit ->
             // Local endpoint. Simulate an acknowledgement only while still online.
             delay(800)
