@@ -2,11 +2,27 @@
 
 A two-screen Android app for field agents who visit shops with unreliable coverage. Save a visit in airplane mode, close the app and pick up where you left off. Sync retries automatically.
 
-<img src="docs/today.png" width="300" alt="Today’s visits showing offline, pending and synced states"> <img src="docs/visit.png" width="300" alt="Log a visit in dark mode with an outcome selected">
+## Install the Android demo
 
-*Screens rendered with sample data using Robolectric.*
+**[Download Visit Ledger 1.0.0 for Android](https://github.com/SaneenKP/visit-ledger/releases/download/v1.0.0/Visit-Ledger-1.0.0.apk)** · 1.9 MB · Android 8.0 or newer · [Release notes and checksum](https://github.com/SaneenKP/visit-ledger/releases/tag/v1.0.0)
 
-## Run on Android
+Open the download on your Android phone and tap **Install**. If Android asks, allow installation from the browser or file manager you used. You can turn that permission off again after installation. No account or Android Studio is required.
+
+> Already using a debug build? The demo has a different signing key. To keep your existing visits, try the demo on another device or emulator. Uninstalling the debug build deletes its local data.
+
+## Screenshots
+
+| Today’s visits | Log a visit |
+| :---: | :---: |
+| [![Today's synced visits](docs/screenshots/visits.jpg)](docs/screenshots/visits.jpg) | [![Recording a shop visit with a photo](docs/screenshots/newlog.jpg)](docs/screenshots/newlog.jpg) |
+| **Offline with saved visits** | **New visit awaiting sync** |
+| [![Offline banner above saved visits](docs/screenshots/offline.jpg)](docs/screenshots/offline.jpg) | [![Pending visit recorded offline](docs/screenshots/offline_pending.jpg)](docs/screenshots/offline_pending.jpg) |
+
+These screenshots were captured on an Android phone. The last image shows an earlier build with a **Retry sync** button. Version 1.0.0 retries automatically.
+
+[Light theme preview](docs/today.png) · [Dark theme form preview](docs/visit.png) · Rendered with sample data in Robolectric.
+
+## Build from source
 
 Use JDK 21, Android SDK Platform 37.1 and Android SDK Platform-Tools. Set `ANDROID_HOME` or open the project in Android Studio to create `local.properties`. Connect one authorized USB device with debugging enabled or start one emulator running Android 8.0 or later. The first build needs internet access to download dependencies.
 
