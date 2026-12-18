@@ -43,12 +43,6 @@ class VisitModel(private val app: Application, private val state: SavedStateHand
         }
     }
 
-    fun retrySync(id: String): Boolean {
-        val online = ledger.network.refresh()
-        app.schedule(id, retryNow = true)
-        return online
-    }
-
     suspend fun watch() = coroutineScope {
         launch {
             store.changes.collectLatest {

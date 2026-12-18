@@ -26,8 +26,7 @@ fun Today(
     readError: Boolean,
     time: (Long) -> String,
     onAdd: () -> Unit,
-    retry: () -> Unit,
-    retrySync: (String) -> Unit,
+    reload: () -> Unit,
     thumbnail: @Composable (String) -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -63,7 +62,7 @@ fun Today(
         }
         if (readError) {
             Text("Couldn’t load visits.", color = colorScheme.error)
-            TextButton(onClick = retry) { Text("Try again") }
+            TextButton(onClick = reload) { Text("Try again") }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when {
@@ -78,7 +77,7 @@ fun Today(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(day.visits, key = { it.id }) { visit ->
-                            VisitRow(visit, time(visit.createdAt), retrySync, thumbnail)
+                            VisitRow(visit, time(visit.createdAt), thumbnail)
                         }
                     }
                 }
@@ -92,7 +91,6 @@ fun Today(
 private fun VisitRow(
     visit: Visit,
     time: String,
-    retrySync: (String) -> Unit,
     thumbnail: @Composable (String) -> Unit
 ) {
     Surface(
@@ -122,11 +120,6 @@ private fun VisitRow(
             ) {
                 Text(time, Modifier.padding(end = 8.dp), style = typography.bodySmall,
                     color = colorScheme.onSurfaceVariant)
-                if (!visit.synced) {
-                    TextButton(onClick = { retrySync(visit.id) }) {
-                        Text("Retry sync", style = typography.labelMedium)
-                    }
-                }
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = if (visit.synced) colorScheme.tertiaryContainer else colorScheme.secondaryContainer

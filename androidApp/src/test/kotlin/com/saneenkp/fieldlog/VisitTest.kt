@@ -68,18 +68,16 @@ class VisitUiTest {
 
     @Test fun newVisitReturnsToTopButSyncKeepsPosition() {
         fun visit(id: Int) = Visit("$id", "Shop $id", Outcome.ORDER, "", id.toLong())
-        var retried = ""
         val rows = mutableStateOf((20 downTo 1).map(::visit))
         compose.setContent {
             VisitLedgerTheme {
-                Today(Day("Monday", rows.value, 0), true, false, { "12:00" }, {}, {}, { retried = it }, {})
+                Today(Day("Monday", rows.value, rows.value.count { !it.synced }), true, false, { "12:00" }, {}, {}, {})
             }
         }
-        compose.onAllNodesWithText("Retry sync")[0].performClick()
-        assertEquals("20", retried)
+        compose.onAllNodesWithText("Pending")[0].assertIsDisplayed()
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(10)
         compose.runOnIdle { rows.value = rows.value.map { it.copy(synced = true) } }
-        compose.onNodeWithText("Retry sync").assertDoesNotExist()
+        compose.onNodeWithText("Pending").assertDoesNotExist()
         compose.onNodeWithText("Shop 10").assertIsDisplayed()
         compose.onNodeWithText("Shop 20").assertIsNotDisplayed()
         compose.runOnIdle { rows.value = listOf(visit(21)) + rows.value }
