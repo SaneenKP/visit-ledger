@@ -1,6 +1,15 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+if [ -z "${JAVA_HOME:-}" ] && ! command -v java >/dev/null; then
+    for jdk in "$HOME/.local/share/JetBrains/Toolbox/apps/android-studio/jbr" \
+        /opt/android-studio/jbr "/Applications/Android Studio.app/Contents/jbr/Contents/Home"; do
+        if [ -x "$jdk/bin/java" ]; then
+            export JAVA_HOME="$jdk"
+            break
+        fi
+    done
+fi
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 if [ -z "$sdk" ] && [ -f local.properties ]; then
     sdk=$(sed -n 's/^sdk.dir=//p' local.properties)
